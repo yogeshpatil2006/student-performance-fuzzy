@@ -51,6 +51,8 @@ if 'study_hours' not in st.session_state:
     st.session_state['study_hours'] = 5
 if 'has_evaluated' not in st.session_state:
     st.session_state['has_evaluated'] = False
+if 'animate_score' not in st.session_state:
+    st.session_state['animate_score'] = False
 if 'last_eval_result' not in st.session_state:
     st.session_state['last_eval_result'] = None
 if 'last_saved_eval_id' not in st.session_state:
@@ -189,6 +191,28 @@ st.markdown(f"""
         color: var(--text-muted) !important;
     }}
 
+    /* Keyframe Animations */
+    @keyframes heroSlideDown {{
+        0% {{ opacity: 0; transform: translateY(-16px); }}
+        100% {{ opacity: 1; transform: translateY(0); }}
+    }}
+
+    @keyframes cardFadeSlideUp {{
+        0% {{ opacity: 0; transform: translateY(18px); }}
+        100% {{ opacity: 1; transform: translateY(0); }}
+    }}
+
+    @keyframes resultCardReveal {{
+        0% {{ opacity: 0; transform: scale(0.96) translateY(12px); }}
+        100% {{ opacity: 1; transform: scale(1) translateY(0); }}
+    }}
+
+    @keyframes badgePop {{
+        0% {{ opacity: 0; transform: scale(0.82); }}
+        70% {{ transform: scale(1.05); }}
+        100% {{ opacity: 1; transform: scale(1); }}
+    }}
+
     /* Header Bar */
     .header-title-text {{
         font-size: 1.35rem;
@@ -247,7 +271,7 @@ st.markdown(f"""
         border-radius: 22px;
         padding: 2.5rem 2.2rem;
         box-shadow: var(--card-shadow);
-
+        animation: cardFadeSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         max-width: 480px;
         margin: 2rem auto;
         text-align: center;
@@ -271,7 +295,7 @@ st.markdown(f"""
         padding: 1.4rem 1.6rem;
         margin-bottom: 1.2rem;
         box-shadow: var(--card-shadow);
-
+        animation: cardFadeSlideUp 0.45s ease-out;
         transition: background-color 0.35s ease, border-color 0.35s ease;
     }}
 
@@ -377,7 +401,7 @@ st.markdown(f"""
         text-align: center;
         color: var(--text-muted);
         margin: 1.2rem 0;
-
+        animation: cardFadeSlideUp 0.5s ease-out;
     }}
 
 
@@ -530,9 +554,11 @@ def apply_preset(att, intern, asgn, std):
     st.session_state['study_hours'] = std
     st.session_state['has_evaluated'] = False
     st.session_state['last_eval_result'] = None
+    st.session_state['animate_score'] = False
 
 def reset_evaluation_state():
     st.session_state['has_evaluated'] = False
+    st.session_state['animate_score'] = False
     st.session_state['last_eval_result'] = None
     st.session_state['last_saved_eval_id'] = None
     st.session_state['attendance'] = 75
@@ -583,11 +609,12 @@ st.markdown("<div style='margin-bottom: 0.4rem;'></div>", unsafe_allow_html=True
 # ------------------------------------------------------------------------------
 # 6.2 MAIN NAVIGATION TABS
 # ------------------------------------------------------------------------------
-tab_eval, tab_students, tab_history, tab_analytics = st.tabs([
+tab_eval, tab_students, tab_history, tab_analytics, tab_db = st.tabs([
     "🎯 Evaluate Performance",
     "👥 Student Records",
     "📋 Evaluation History",
-    "📊 Analytics Dashboard"
+    "📊 Analytics Dashboard",
+    "⚙️ Database & Viva Tools"
 ])
 
 
@@ -726,9 +753,12 @@ with tab_eval:
 
     if evaluate_clicked:
         st.session_state['has_evaluated'] = True
-        # 1. Execute untouched Fuzzy Logic calculations
+        st.session_state['animate_score'] = True
         with st.spinner("Computing Mamdani Fuzzy Inference & Saving to SQLite..."):
-            eval_result = fuzzy_system.evaluate_student(attendance, internal, assignment, study_hours)
+            time.sleep(0.2)
+
+        # 1. Execute untouched Fuzzy Logic calculations
+        eval_result = fuzzy_system.evaluate_student(attendance, internal, assignment, study_hours)
         st.session_state['last_eval_result'] = eval_result
 
         # 2. Persist to SQLite Database (avoiding duplicate inserts on double click)
@@ -907,6 +937,15 @@ with tab_eval:
         st.pyplot(fig, use_container_width=True)
         plt.close(fig)
 
+    with st.expander("ℹ️ 4. About Project & Viva Summary", expanded=False):
+        st.markdown("""
+        - **Project Title:** Student Performance Evaluation System Using Fuzzy Logic
+        - **Objective:** Model real-world academic performance appraisal by handling subjective, continuous inputs (Attendance, Exam Marks, Continuous Assessment, Study Hours) through computational intelligence.
+        - **Core AI/CI Technique:** Mamdani Fuzzy Inference System (FIS) with Triangular Membership Functions (`trimf`) and Centroid Defuzzification (Center of Gravity).
+        - **Database Architecture:** Embedded SQLite (`data/student_performance.db`) with Foreign Key integrity and ACID transactions.
+        - **Technology Stack:** Python, Streamlit, Scikit-Fuzzy (`skfuzzy`), SQLite3, NumPy, Pandas, Matplotlib, SciPy.
+        - **Why Fuzzy Logic for Viva?** Crisp systems enforce brittle cutoffs (e.g. 74.9% failing a 75% attendance rule). Fuzzy logic enables gradual membership transitions, mirroring human grading fairness.
+        """)
 
 
 # ==============================================================================
@@ -1225,6 +1264,75 @@ with tab_analytics:
         st.dataframe(disp_rec, use_container_width=True, hide_index=True)
     else:
         st.info("No evaluations recorded yet.")
+
+
+# ==============================================================================
+# TAB 5: ⚙️ DATABASE & VIVA TOOLS
+# ==============================================================================
+with tab_db:
+    st.markdown("### ⚙️ SQLite Database Administration & Viva Presentation Guide")
+
+    db_meta = database.get_db_info()
+
+    db_col1, db_col2 = st.columns([1.5, 1.5])
+
+    with db_col1:
+        st.markdown(f"""
+        <div class="content-card">
+            <div style="font-weight: 700; font-size: 1.15rem; color: var(--text-primary); margin-bottom: 0.6rem;">
+                📂 Database Storage Metadata
+            </div>
+            <div style="font-size: 0.88rem; line-height: 1.8; color: var(--text-secondary);">
+                • <b>Engine:</b> SQLite 3 (Python built-in standard library)<br>
+                • <b>Database File:</b> <code>student_performance.db</code><br>
+                • <b>Absolute Path:</b><br>
+                <code style="word-break: break-all; font-size: 0.82rem;">{db_meta['path']}</code><br>
+                • <b>Database Size:</b> <b>{db_meta['size_kb']} KB</b><br>
+                • <b>Total Student Rows:</b> <b>{db_meta['student_count']}</b><br>
+                • <b>Total Evaluation Rows:</b> <b>{db_meta['evaluation_count']}</b><br>
+                • <b>Foreign Key Enforcement:</b> <code>PRAGMA foreign_keys = ON;</code>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        st.markdown("#### 💾 Database Online Backup")
+        st.caption("Creates an atomic, non-locking backup using the `sqlite3.Connection.backup` API.")
+        if st.button("📦 Create Safe Database Backup Now", key="btn_backup_db", use_container_width=True):
+            ok_b, b_path = database.backup_database()
+            if ok_b:
+                st.success(f"✅ Backup created successfully!\nSaved at:\n`{b_path}`")
+            else:
+                st.error(f"Backup failed: {b_path}")
+
+    with db_col2:
+        st.markdown(r"""
+        <div class="content-card">
+            <div style="font-weight: 700; font-size: 1.15rem; color: var(--text-primary); margin-bottom: 0.6rem;">
+                🎓 DB Browser for SQLite — Viva Inspection Guide
+            </div>
+            <div style="font-size: 0.86rem; line-height: 1.6; color: var(--text-secondary);">
+                <b>How to demonstrate SQLite integration to examiners during project viva:</b>
+                <ol style="margin-left: 1.2rem; padding-left: 0; margin-top: 0.4rem;">
+                    <li>Download & open <b>DB Browser for SQLite</b> (free open-source tool).</li>
+                    <li>Click <b>Open Database</b> and navigate to:<br>
+                    <code>student_fuzzy_system/data/student_performance.db</code></li>
+                    <li>Navigate to <b>Database Structure</b> tab to demonstrate:
+                        <ul>
+                            <li><code>students</code> table (Primary Key: <code>id</code>, Unique: <code>student_id</code>)</li>
+                            <li><code>evaluations</code> table with Foreign Key pointing to <code>students(student_id)</code></li>
+                        </ul>
+                    </li>
+                    <li>Navigate to <b>Browse Data</b> tab to view all evaluations with fuzzy scores, timestamps, and parameters.</li>
+                    <li>Navigate to <b>Execute SQL</b> tab to show live relational queries:
+                        <pre style="background: var(--input-badge-bg); padding: 0.4rem; border-radius: 6px; font-size: 0.78rem;">SELECT s.name, e.performance_score, e.performance_category
+FROM evaluations e
+JOIN students s ON e.student_id = s.student_id
+ORDER BY e.performance_score DESC;</pre>
+                    </li>
+                </ol>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
 
 
 # ------------------------------------------------------------------------------
