@@ -37,10 +37,6 @@ database.init_db()
 # ------------------------------------------------------------------------------
 if 'theme' not in st.session_state:
     st.session_state['theme'] = 'light'
-if 'logged_in' not in st.session_state:
-    st.session_state['logged_in'] = False
-if 'username' not in st.session_state:
-    st.session_state['username'] = "Student"
 if 'attendance' not in st.session_state:
     st.session_state['attendance'] = 75
 if 'internal' not in st.session_state:
@@ -264,29 +260,6 @@ st.markdown(f"""
         box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35) !important;
     }}
 
-    /* Login Card */
-    .login-container-card {{
-        background: var(--card-bg);
-        border: 1px solid var(--card-border);
-        border-radius: 22px;
-        padding: 2.5rem 2.2rem;
-        box-shadow: var(--card-shadow);
-        animation: cardFadeSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        max-width: 480px;
-        margin: 2rem auto;
-        text-align: center;
-    }}
-    .login-badge-info {{
-        background: var(--input-badge-bg);
-        border: 1px solid var(--input-badge-border);
-        color: var(--text-secondary);
-        padding: 0.5rem 1rem;
-        border-radius: 10px;
-        font-size: 0.84rem;
-        margin: 1rem 0;
-        text-align: left;
-    }}
-
     /* Cards */
     .content-card {{
         background: var(--card-bg);
@@ -468,85 +441,13 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 
 
-# ------------------------------------------------------------------------------
-# 5. DEMO LOGIN SCREEN (IF NOT LOGGED IN)
-# ------------------------------------------------------------------------------
-if not st.session_state['logged_in']:
-    login_top_left, login_top_right = st.columns([4.5, 1.5])
-    with login_top_right:
-        theme_choice_login = st.radio(
-            "Theme Toggle Login",
-            options=["☀ Light", "🌙 Dark"],
-            index=1 if is_dark else 0,
-            horizontal=True,
-            label_visibility="collapsed",
-            key="login_theme_radio"
-        )
-        new_theme_l = 'dark' if "Dark" in theme_choice_login else 'light'
-        if new_theme_l != st.session_state['theme']:
-            st.session_state['theme'] = new_theme_l
-            st.rerun()
-
-    col_space1, col_card, col_space2 = st.columns([1, 1.4, 1])
-    with col_card:
-        st.markdown(r"""
-        <div class="login-container-card">
-            <div style="font-size: 2.8rem; margin-bottom: 0.4rem;">🎓</div>
-            <div style="font-size: 1.55rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.25rem;">
-                Student Performance Evaluation System
-            </div>
-            <div style="font-size: 0.95rem; font-weight: 500; color: var(--text-muted); margin-bottom: 1.2rem;">
-                Fuzzy Logic Based Academic Evaluation with SQLite Storage
-            </div>
-            <div class="login-badge-info">
-                🔑 <b>Demo Login Credentials:</b><br>
-                • <b>Username:</b> <code>student</code><br>
-                • <b>Password:</b> <code>student123</code>
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-        with st.form("login_form", clear_on_submit=False):
-            username_input = st.text_input("Username", value="student", placeholder="Enter username")
-            password_input = st.text_input("Password", value="student123", type="password", placeholder="Enter password")
-            submit_login = st.form_submit_button("🔐 Login to Dashboard", use_container_width=True)
-
-            if submit_login:
-                if username_input.strip() == "student" and password_input.strip() == "student123":
-                    st.session_state['logged_in'] = True
-                    st.session_state['username'] = "Student"
-                    st.session_state['has_evaluated'] = False
-                    st.session_state['last_eval_result'] = None
-                    st.session_state['attendance'] = 75
-                    st.session_state['internal'] = 68
-                    st.session_state['assignment'] = 72
-                    st.session_state['study_hours'] = 5
-                    st.success("Login successful! Loading dashboard...")
-                    time.sleep(0.2)
-                    st.rerun()
-                else:
-                    st.error("❌ Invalid username or password. Please use demo credentials: student / student123")
-
-    st.markdown(r"""
-    <div class="project-footer">
-        Student Performance Evaluation System | Computational Intelligence Project (SQLite Integrated)
-    </div>
-    """, unsafe_allow_html=True)
-    st.stop()
-
-
 # ==============================================================================
-# 6. MAIN APPLICATION DASHBOARD (LOGGED-IN VIEW)
+# 5. MAIN APPLICATION DASHBOARD
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# 6.0 STATE MANAGEMENT CALLBACKS (RUN BEFORE WIDGET RENDERING)
+# 5.0 STATE MANAGEMENT CALLBACKS (RUN BEFORE WIDGET RENDERING)
 # ------------------------------------------------------------------------------
-def handle_logout():
-    st.session_state['logged_in'] = False
-    st.session_state['has_evaluated'] = False
-    st.session_state['last_eval_result'] = None
-
 def apply_preset(att, intern, asgn, std):
     st.session_state['attendance'] = att
     st.session_state['internal'] = intern
@@ -561,6 +462,7 @@ def reset_evaluation_state():
     st.session_state['animate_score'] = False
     st.session_state['last_eval_result'] = None
     st.session_state['last_saved_eval_id'] = None
+    st.session_state['last_saved_eval_token'] = None
     st.session_state['attendance'] = 75
     st.session_state['internal'] = 68
     st.session_state['assignment'] = 72
@@ -568,9 +470,9 @@ def reset_evaluation_state():
 
 
 # ------------------------------------------------------------------------------
-# 6.1 POLISHED TOP HEADER BAR
+# 5.1 POLISHED TOP HEADER BAR
 # ------------------------------------------------------------------------------
-head_col1, head_col2 = st.columns([3.8, 2.2])
+head_col1, head_col2 = st.columns([4.5, 1.5])
 
 with head_col1:
     st.markdown(r"""
@@ -581,33 +483,25 @@ with head_col1:
     """, unsafe_allow_html=True)
 
 with head_col2:
-    sub_col1, sub_col2, sub_col3 = st.columns([1.5, 1.1, 1.4])
-    with sub_col1:
-        st.markdown(
-            f'<div style="padding-top: 0.35rem;"><span class="user-chip">👤 {st.session_state["username"]}</span></div>',
-            unsafe_allow_html=True
-        )
-    with sub_col2:
-        st.button("🚪 Logout", key="btn_logout", on_click=handle_logout, use_container_width=True)
-    with sub_col3:
-        theme_choice = st.radio(
-            "Theme Toggle Main",
-            options=["☀ Light", "🌙 Dark"],
-            index=1 if is_dark else 0,
-            horizontal=True,
-            label_visibility="collapsed",
-            key="main_theme_radio"
-        )
-        new_theme = 'dark' if "Dark" in theme_choice else 'light'
-        if new_theme != st.session_state['theme']:
-            st.session_state['theme'] = new_theme
-            st.rerun()
+    st.markdown("<div style='padding-top: 0.35rem;'></div>", unsafe_allow_html=True)
+    theme_choice = st.radio(
+        "Theme Toggle Main",
+        options=["☀ Light", "🌙 Dark"],
+        index=1 if is_dark else 0,
+        horizontal=True,
+        label_visibility="collapsed",
+        key="main_theme_radio"
+    )
+    new_theme = 'dark' if "Dark" in theme_choice else 'light'
+    if new_theme != st.session_state['theme']:
+        st.session_state['theme'] = new_theme
+        st.rerun()
 
 st.markdown("<div style='margin-bottom: 0.4rem;'></div>", unsafe_allow_html=True)
 
 
 # ------------------------------------------------------------------------------
-# 6.2 MAIN NAVIGATION TABS
+# 5.2 MAIN NAVIGATION TABS
 # ------------------------------------------------------------------------------
 tab_eval, tab_students, tab_history, tab_analytics, tab_db = st.tabs([
     "🎯 Evaluate Performance",
@@ -990,10 +884,19 @@ with tab_students:
             st.info("No matching students found in SQLite database.")
         else:
             df_students = pd.DataFrame(student_records)
-            display_students = df_students[["student_id", "name", "class_or_course", "evaluation_count", "average_score", "created_at"]].copy()
-            display_students.columns = ["Student ID", "Full Name", "Class / Course", "Total Evaluations", "Avg Score", "Registered On"]
-            display_students["Avg Score"] = display_students["Avg Score"].apply(lambda v: f"{v:.1f}" if pd.notnull(v) else "—")
-            
+            display_students = df_students[
+                ["student_id", "name", "class_or_course", "evaluation_count", "latest_score", "latest_category", "created_at"]
+            ].copy()
+            display_students.columns = [
+                "Student ID", "Full Name", "Class / Course", "Total Evaluations", "Latest Score", "Latest Category", "Registered On"
+            ]
+            display_students["Latest Score"] = display_students["Latest Score"].apply(
+                lambda v: f"{v:.1f}" if pd.notnull(v) else "Not Evaluated"
+            )
+            display_students["Latest Category"] = display_students["Latest Category"].apply(
+                lambda v: str(v) if pd.notnull(v) and str(v).strip() else "Not Evaluated"
+            )
+
             st.dataframe(display_students, use_container_width=True, hide_index=True)
 
     # Student Inspection & Safe Deletion Section
@@ -1014,6 +917,11 @@ with tab_students:
             # Show student details and their evaluations
             s_evals = database.get_evaluations(student_id=inspect_sid)
             if s_evals:
+                latest_eval = s_evals[0]
+                st.markdown(
+                    f"**Latest Performance:** {latest_eval['performance_score']:.1f} / 100 "
+                    f"({latest_eval['performance_category']})"
+                )
                 st.caption(f"Found **{len(s_evals)}** saved evaluation(s) for **{inspect_sid}**:")
                 df_se = pd.DataFrame(s_evals)
                 disp_se = df_se[["id", "created_at", "attendance", "internal_marks", "assignment_marks", "study_hours", "performance_score", "performance_category"]].copy()
@@ -1021,7 +929,7 @@ with tab_students:
                 disp_se["Score"] = disp_se["Score"].apply(lambda s: f"{s:.1f}")
                 st.dataframe(disp_se, use_container_width=True, hide_index=True)
             else:
-                st.info(f"Student **{inspect_sid}** has no recorded evaluations yet.")
+                st.info(f"Student **{inspect_sid}** status: **Not Evaluated** (no recorded evaluations yet).")
 
         with del_col:
             st.markdown(r"""

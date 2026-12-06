@@ -152,33 +152,38 @@ def add_student(student_id: str, name: str, class_or_course: str) -> Tuple[bool,
 def get_all_students(search_query: Optional[str] = None) -> List[Dict[str, Any]]:
     """
     Fetches all registered students, optionally filtered by search query
-    matching student_id, name, or class_or_course. Includes evaluation count.
+    matching student_id, name, or class_or_course. Includes evaluation count
+    and the student's latest evaluation score and category.
     """
+    query = """
+        SELECT s.id, s.student_id, s.name, s.class_or_course, s.created_at,
+               (SELECT COUNT(*)
+                FROM evaluations e
+                WHERE e.student_id = s.student_id) AS evaluation_count,
+               (SELECT e.performance_score
+                FROM evaluations e
+                WHERE e.student_id = s.student_id
+                ORDER BY e.created_at DESC, e.id DESC
+                LIMIT 1) AS latest_score,
+               (SELECT e.performance_category
+                FROM evaluations e
+                WHERE e.student_id = s.student_id
+                ORDER BY e.created_at DESC, e.id DESC
+                LIMIT 1) AS latest_category
+        FROM students s
+    """
+    params: Tuple[str, ...] = ()
+    if search_query and search_query.strip():
+        pattern = f"%{search_query.strip()}%"
+        query += " WHERE s.student_id LIKE ? OR s.name LIKE ? OR s.class_or_course LIKE ?"
+        params = (pattern, pattern, pattern)
+
+    query += " ORDER BY s.student_id ASC;"
+
     try:
         with get_connection() as conn:
             cursor = conn.cursor()
-            if search_query and search_query.strip():
-                pattern = f"%{search_query.strip()}%"
-                cursor.execute("""
-                    SELECT s.id, s.student_id, s.name, s.class_or_course, s.created_at,
-                           COUNT(e.id) AS evaluation_count,
-                           AVG(e.performance_score) AS average_score
-                    FROM students s
-                    LEFT JOIN evaluations e ON s.student_id = e.student_id
-                    WHERE s.student_id LIKE ? OR s.name LIKE ? OR s.class_or_course LIKE ?
-                    GROUP BY s.id, s.student_id, s.name, s.class_or_course, s.created_at
-                    ORDER BY s.student_id ASC;
-                """, (pattern, pattern, pattern))
-            else:
-                cursor.execute("""
-                    SELECT s.id, s.student_id, s.name, s.class_or_course, s.created_at,
-                           COUNT(e.id) AS evaluation_count,
-                           AVG(e.performance_score) AS average_score
-                    FROM students s
-                    LEFT JOIN evaluations e ON s.student_id = e.student_id
-                    GROUP BY s.id, s.student_id, s.name, s.class_or_course, s.created_at
-                    ORDER BY s.student_id ASC;
-                """)
+            cursor.execute(query, params)
             rows = cursor.fetchall()
             return [dict(r) for r in rows]
     except Exception as e:
