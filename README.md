@@ -110,3 +110,12 @@ $$z^* = \frac{\int z \cdot \mu_C(z) \, dz}{\int \mu_C(z) \, dz} \approx \frac{\s
 4. **What operators are used for AND and OR in Mamdani inference?**
    - **Fuzzy AND (Intersection):** Min operator $\min(\mu_A(x), \mu_B(y))$
    - **Fuzzy OR (Union):** Max operator $\max(\mu_A(x), \mu_B(y))$
+
+---
+
+## Learning Outcomes
+
+- Understanding fuzzy logic and membership functions.
+- Implementing fuzzy inference rules.
+- Evaluating student academic performance.
+- Developing a user-friendly dashboard using Streamlit.
