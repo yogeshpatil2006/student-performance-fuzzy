@@ -122,4 +122,5 @@ $$z^* = \frac{\int z \cdot \mu_C(z) \, dz}{\int \mu_C(z) \, dz} \approx \frac{\s
 
 
 -This is my first project of collage 
+-And 2nd project its fuzzy logit 
 
