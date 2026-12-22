@@ -119,8 +119,3 @@ $$z^* = \frac{\int z \cdot \mu_C(z) \, dz}{\int \mu_C(z) \, dz} \approx \frac{\s
 - Implementing fuzzy inference rules.
 - Evaluating student academic performance.
 - Developing a user-friendly dashboard using Streamlit.
-
-
--This is my first project of collage 
--And 2nd project its fuzzy logit 
-
